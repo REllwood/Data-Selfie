@@ -205,7 +205,7 @@ td {
   border-bottom: 1px solid #c5c7c1;
   max-width: 13rem;
   overflow-wrap: break-word;
-  padding: 0.45rem;
+  padding: 0.45rem 0.35rem;
   text-align: left;
   vertical-align: top;
 }
