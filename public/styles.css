@@ -204,8 +204,8 @@ th,
 td {
   border-bottom: 1px solid #c5c7c1;
   max-width: 13rem;
-  overflow-wrap: anywhere;
-  padding: 0.45rem;
+  overflow-wrap: break-word;
+  padding: 0.45rem 0.35rem;
   text-align: left;
   vertical-align: top;
 }
@@ -374,6 +374,12 @@ progress {
   grid-template-columns: 1fr 1fr;
 }
 
+/* Hour labels are two characters, so the two-column hour chart gives its bars
+   the room a full-width label column would take. */
+.compact-bars .aggregate-mark {
+  grid-template-columns: 2rem 1fr 2.5rem;
+}
+
 .provenance-desk {
   background: #e7e5dc;
 }
@@ -467,7 +473,8 @@ progress {
     grid-template-columns: 1fr;
   }
 
-  .aggregate-mark {
+  .aggregate-mark,
+  .compact-bars .aggregate-mark {
     grid-template-columns: minmax(5rem, 7rem) 1fr 2rem;
   }
 }

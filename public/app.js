@@ -325,6 +325,22 @@ function renderMapping() {
   elements.mappingFields.disabled = false;
 }
 
+// Underscores, slashes and the T between an ISO date and time are not line
+// break points, so names such as duration_seconds and values such as
+// Australia/Melbourne would widen their column. A <wbr> after each lets the
+// preview fit its box without splitting ordinary words.
+const previewBreakAfter = /[_/]|\dT(?=\d)/g;
+
+function appendPreviewText(cell, text) {
+  let start = 0;
+  for (const match of text.matchAll(previewBreakAfter)) {
+    const end = match.index + match[0].length;
+    cell.append(text.slice(start, end), document.createElement("wbr"));
+    start = end;
+  }
+  cell.append(text.slice(start));
+}
+
 function renderPreview() {
   const table = document.createElement("table");
   const head = document.createElement("thead");
@@ -332,7 +348,7 @@ function renderPreview() {
   for (const header of headers) {
     const cell = document.createElement("th");
     cell.scope = "col";
-    cell.textContent = header;
+    appendPreviewText(cell, header);
     headRow.append(cell);
   }
   head.append(headRow);
@@ -341,7 +357,7 @@ function renderPreview() {
     const tableRow = document.createElement("tr");
     for (const value of row.values) {
       const cell = document.createElement("td");
-      cell.textContent = value.length > 60 ? `${value.slice(0, 57)}…` : value;
+      appendPreviewText(cell, value.length > 60 ? `${value.slice(0, 57)}…` : value);
       tableRow.append(cell);
     }
     body.append(tableRow);
