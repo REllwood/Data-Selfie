@@ -204,7 +204,7 @@ th,
 td {
   border-bottom: 1px solid #c5c7c1;
   max-width: 13rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   padding: 0.45rem;
   text-align: left;
   vertical-align: top;
