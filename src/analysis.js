@@ -666,6 +666,13 @@ export function createPortrait(analysis, selection = {}) {
   if (!analysis || analysis.version !== 1 || !analysis.aggregates) {
     throw new AnalysisError("A completed v1 analysis is required", "analysis");
   }
+  if (!(analysis.dataset?.acceptedRows > 0)) {
+    throw new AnalysisError(
+      "A portrait needs at least one accepted row",
+      "analysis.dataset.acceptedRows",
+      "EMPTY_ANALYSIS"
+    );
+  }
   const sections = {
     daily: selection.daily !== false,
     hourly: selection.hourly !== false,

@@ -556,6 +556,21 @@ test("the minimum bucket count must be a whole number from 2 to 1000", () => {
   assert.equal(createPortrait(analysis, { minimumBucketCount: "10" }).disclosureControl.minimumBucketCount, 10);
 });
 
+test("a portrait needs at least one accepted row", () => {
+  const accumulator = new PersonalDataAccumulator({
+    source: { name: "header-only.csv" },
+    headers: ["timestamp", "category"],
+    mapping: { timestamp: "timestamp", category: "category" }
+  });
+  const isEmptyAnalysis = (error) =>
+    error.code === "EMPTY_ANALYSIS" && /at least one accepted row/.test(error.message);
+  assert.throws(() => createPortrait(accumulator.finalise()), isEmptyAnalysis);
+  accumulator.ingest(["not-a-time", "focus"], 2);
+  assert.throws(() => createPortrait(accumulator.finalise()), isEmptyAnalysis);
+  accumulator.ingest(["2025-01-01T08:00Z", "focus"], 3);
+  assert.equal(createPortrait(accumulator.finalise()).coverage.acceptedRows, 1);
+});
+
 test("portrait HTML escapes every field, including numbers", () => {
   const portrait = createPortrait(analyse(), { minimumBucketCount: 2 });
   portrait.aggregates.categories = [{ key: "<b>k</b>", count: "<i>1</i>", durationSeconds: "<u>2</u>" }];
