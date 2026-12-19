@@ -768,7 +768,7 @@ export function createPortraitHtml(portraitInput) {
   return `<!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(portrait.title)}</title>
-<style>body{font-family:system-ui,sans-serif;line-height:1.5;margin:2rem auto;max-width:70rem;padding:0 1rem;color:#202521;background:#f5f4ed}h1,h2{font-family:Georgia,serif}section{border-top:1px solid #989b94;padding:1rem 0}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #c4c5bf;padding:.4rem;text-align:left}aside{border:1px solid #8c918b;padding:1rem}</style>
+<style>body{font-family:system-ui,sans-serif;line-height:1.5;margin:2rem auto;max-width:70rem;padding:0 1rem;color:#202521;background:#f5f4ed}h1,h2{font-family:Georgia,serif}section{border-top:1px solid #989b94;padding:1rem 0}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #c4c5bf;padding:.4rem;text-align:left}aside{border:1px solid #8c918b;padding:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
 </head><body><header><p>Locally generated aggregate portrait</p><h1>${escapeHtml(portrait.title)}</h1><p>${escapeHtml(portrait.note)}</p></header>
 <aside><strong>Interpretation boundary.</strong> ${escapeHtml(portrait.boundary)}</aside>
 <p>${escapeHtml(portrait.disclosureControl.rule)}</p>
