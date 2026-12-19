@@ -362,6 +362,14 @@ test("portraits record the time basis but never the reporting time zone", () => 
   assert.equal(portrait.privacy.reportingTimeZoneIncluded, false);
   assert.doesNotMatch(JSON.stringify(portrait), /Melbourne|Australia/);
   assert.doesNotMatch(createPortraitHtml(portrait), /Melbourne|Australia/);
+  assert.match(createPortraitHtml(portrait), /counted in one reporting time zone, which this portrait does not name/);
+
+  const asWritten = zonedAccumulator(null);
+  asWritten.ingest(["2025-01-01T22:15:00Z", "focus"], 2);
+  assert.match(
+    createPortraitHtml(createPortrait(asWritten.finalise())),
+    /counted as written in each source timestamp/
+  );
 });
 
 function durationAccumulator(durationUnit) {

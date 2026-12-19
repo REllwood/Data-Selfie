@@ -765,6 +765,10 @@ export function createPortraitHtml(portraitInput) {
   const { minimumBucketCount, withheld } = portrait.disclosureControl;
   const table = (title, name) =>
     aggregateTable(title, portrait.aggregates[name], withheld[name], minimumBucketCount);
+  const timeBasis =
+    portrait.coverage?.timeBasis === "converted"
+      ? "Dates and hours were counted in one reporting time zone, which this portrait does not name. Timestamps without an offset were counted as written."
+      : "Dates and hours were counted as written in each source timestamp, without converting between offsets.";
   return `<!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(portrait.title)}</title>
@@ -772,6 +776,7 @@ export function createPortraitHtml(portraitInput) {
 </head><body><header><p>Locally generated aggregate portrait</p><h1>${escapeHtml(portrait.title)}</h1><p>${escapeHtml(portrait.note)}</p></header>
 <aside><strong>Interpretation boundary.</strong> ${escapeHtml(portrait.boundary)}</aside>
 <p>${escapeHtml(portrait.disclosureControl.rule)}</p>
+<p>${escapeHtml(timeBasis)}</p>
 ${table("Daily texture", "daily")}
 ${table("Hourly rhythm", "hourly")}
 ${table("Categories", "categories")}
