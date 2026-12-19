@@ -644,6 +644,24 @@ function exportAggregate(items, { includeLabels, prefix, minimumCount }) {
   };
 }
 
+// A shown first or last day would give away the exact first or last date, so
+// those days are withheld even when they reach the threshold. Smaller ones are
+// already withheld by it.
+function withholdFirstAndLastDays(items, coverage, minimumCount) {
+  const edges = new Set([coverage.firstWallDate, coverage.lastWallDate]);
+  const kept = [];
+  const withheld = { buckets: 0, rows: 0 };
+  for (const item of items) {
+    if (edges.has(item.key) && item.count >= minimumCount) {
+      withheld.buckets += 1;
+      withheld.rows += item.count;
+    } else {
+      kept.push(item);
+    }
+  }
+  return { kept, withheld };
+}
+
 export function createPortrait(analysis, selection = {}) {
   if (!analysis || analysis.version !== 1 || !analysis.aggregates) {
     throw new AnalysisError("A completed v1 analysis is required", "analysis");
@@ -659,9 +677,15 @@ export function createPortrait(analysis, selection = {}) {
   const minimumBucketCount = portraitMinimumBucketCount(selection.minimumBucketCount);
   const aggregates = {};
   const withheld = {};
+  const firstAndLastDays = withholdFirstAndLastDays(
+    analysis.aggregates.daily,
+    analysis.coverage,
+    minimumBucketCount
+  );
   for (const name of ["daily", "hourly", "categories", "entities"]) {
     if (sections[name]) {
-      const exported = exportAggregate(analysis.aggregates[name], {
+      const items = name === "daily" ? firstAndLastDays.kept : analysis.aggregates[name];
+      const exported = exportAggregate(items, {
         includeLabels: name !== "categories" || categoryLabelsIncluded,
         prefix: "Category",
         minimumCount: minimumBucketCount
@@ -707,7 +731,8 @@ export function createPortrait(analysis, selection = {}) {
     disclosureControl: {
       minimumBucketCount,
       rule: `Buckets with fewer than ${minimumBucketCount} rows are withheld, and empty buckets are omitted.`,
-      withheld
+      withheld,
+      withheldFirstAndLastDays: sections.daily ? firstAndLastDays.withheld : { buckets: 0, rows: 0 }
     },
     warnings: sections.warnings
       ? analysis.warnings.map(({ code, message, count }) => ({ code, message, count }))
@@ -731,7 +756,9 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-function aggregateTable(title, items, withheld, minimumBucketCount) {
+// edgeDays counts the first and last days withheld although they reached the
+// threshold, so the daily table cannot say that no bucket reached it.
+function aggregateTable(title, items, withheld, minimumBucketCount, edgeDays) {
   if (!items) {
     return "";
   }
@@ -741,14 +768,18 @@ function aggregateTable(title, items, withheld, minimumBucketCount) {
         `<tr><th scope="row">${escapeHtml(item.key)}</th><td>${escapeHtml(item.count)}</td><td>${escapeHtml(item.durationSeconds)}</td></tr>`
     )
     .join("");
+  const edgesWithheld = edgeDays !== undefined && edgeDays.buckets > 0;
   const table = rows
     ? `<table><thead><tr><th>Bucket</th><th>Rows</th><th>Seconds</th></tr></thead><tbody>${rows}</tbody></table>`
-    : `<p>No bucket reached ${escapeHtml(minimumBucketCount)} rows.</p>`;
+    : `<p>No ${edgesWithheld ? "other " : ""}bucket reached ${escapeHtml(minimumBucketCount)} rows.</p>`;
   const note =
     withheld && withheld.buckets > 0
       ? `<p>${escapeHtml(withheld.buckets)} ${withheld.buckets === 1 ? "bucket" : "buckets"} with fewer than ${escapeHtml(minimumBucketCount)} rows (${escapeHtml(withheld.rows)} ${withheld.rows === 1 ? "row" : "rows"} in total) ${withheld.buckets === 1 ? "is" : "are"} not shown.</p>`
       : "";
-  return `<section><h2>${escapeHtml(title)}</h2>${table}${note}</section>`;
+  const edgeNote = edgesWithheld
+    ? `<p>${escapeHtml(edgeDays.buckets)} ${edgeDays.buckets === 1 ? "day" : "days"} at the start or end of the data (${escapeHtml(edgeDays.rows)} ${edgeDays.rows === 1 ? "row" : "rows"} in total) ${edgeDays.buckets === 1 ? "is" : "are"} not shown, so the exact first and last dates stay out of this portrait.</p>`
+    : "";
+  return `<section><h2>${escapeHtml(title)}</h2>${table}${note}${edgeNote}</section>`;
 }
 
 export function createPortraitHtml(portraitInput) {
@@ -762,9 +793,15 @@ export function createPortraitHtml(portraitInput) {
         `<li><strong>${escapeHtml(warning.code)}</strong>: ${escapeHtml(warning.message)} (${escapeHtml(warning.count)})</li>`
     )
     .join("");
-  const { minimumBucketCount, withheld } = portrait.disclosureControl;
+  const { minimumBucketCount, withheld, withheldFirstAndLastDays } = portrait.disclosureControl;
   const table = (title, name) =>
-    aggregateTable(title, portrait.aggregates[name], withheld[name], minimumBucketCount);
+    aggregateTable(
+      title,
+      portrait.aggregates[name],
+      withheld[name],
+      minimumBucketCount,
+      name === "daily" ? withheldFirstAndLastDays : undefined
+    );
   const timeBasis =
     portrait.coverage?.timeBasis === "converted"
       ? "Dates and hours were counted in one reporting time zone, which this portrait does not name. Timestamps without an offset were counted as written."

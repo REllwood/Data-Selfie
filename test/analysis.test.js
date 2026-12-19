@@ -507,6 +507,43 @@ test("buckets at or above the threshold are exported and empty ones are omitted"
   assert.deepEqual(portrait.disclosureControl.withheld.daily, { buckets: 7, rows: 7 });
 });
 
+// Five events on each of the given days.
+function fiveEventsOn(days) {
+  const accumulator = new PersonalDataAccumulator({
+    source: { name: "edges.csv" },
+    headers: ["timestamp", "category"],
+    mapping: { timestamp: "timestamp", category: "category" }
+  });
+  let rowNumber = 2;
+  for (const day of days) {
+    for (let minute = 0; minute < 5; minute += 1) {
+      accumulator.ingest([`${day}T08:0${minute}:00Z`, "focus"], rowNumber);
+      rowNumber += 1;
+    }
+  }
+  return accumulator.finalise();
+}
+
+test("the first and last days stay out of a portrait even when they reach the threshold", () => {
+  const analysis = fiveEventsOn(["2025-01-01", "2025-01-15", "2025-02-20"]);
+  assert.deepEqual(
+    analysis.aggregates.daily.map((bucket) => [bucket.key, bucket.count]),
+    [["2025-01-01", 5], ["2025-01-15", 5], ["2025-02-20", 5]]
+  );
+  const portrait = createPortrait(analysis);
+  assert.deepEqual(portrait.aggregates.daily, [{ key: "2025-01-15", count: 5, durationSeconds: 0 }]);
+  assert.deepEqual(portrait.disclosureControl.withheld.daily, { buckets: 0, rows: 0 });
+  assert.deepEqual(portrait.disclosureControl.withheldFirstAndLastDays, { buckets: 2, rows: 10 });
+  assert.doesNotMatch(JSON.stringify(portrait), /2025-01-01|2025-02-20/);
+  const html = createPortraitHtml(portrait);
+  assert.doesNotMatch(html, /2025-01-01|2025-02-20/);
+  assert.match(html, /2 days at the start or end of the data \(10 rows in total\) are not shown/);
+
+  const edgesOnly = createPortraitHtml(createPortrait(fiveEventsOn(["2025-03-01", "2025-03-09"])));
+  assert.match(edgesOnly, /No other bucket reached 5 rows/);
+  assert.doesNotMatch(edgesOnly, /2025-03-0\d/);
+});
+
 test("the minimum bucket count must be a whole number from 2 to 1000", () => {
   const analysis = analyse();
   for (const minimumBucketCount of [1, 0, 2.5, "abc", 1_001, -3]) {
